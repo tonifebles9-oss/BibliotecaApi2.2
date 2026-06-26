@@ -1,40 +1,51 @@
 using BibliotecaApi2.Modules.Books.Dtos;
 using BibliotecaApi2.Modules.Books.Entities;
+using BibliotecaApi2.Data; // ajusta este namespace a tu AppDbContext
+using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaApi2.Modules.Books.Services;
 
 public class BookService
 {
-    private readonly List<Book> _books = new();
+    private readonly AppDbContext _context;
 
+    public BookService(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    // GET ALL
     public List<Book> GetAll()
     {
-        return _books;
+        return _context.Books.ToList();
     }
 
-    public Book? GetById(Guid uuid)
+    // GET BY ID
+    public Book? GetById(int id)
     {
-        return _books.FirstOrDefault(b => b.Uuid == uuid);
+        return _context.Books.FirstOrDefault(b => b.Id == id);
     }
 
+    // CREATE
     public Book Create(CreateBookDto dto)
     {
         var book = new Book
         {
-            Uuid = Guid.NewGuid(),
             Title = dto.Title,
             Author = dto.Author,
             Year = dto.Year
         };
 
-        _books.Add(book);
+        _context.Books.Add(book);
+        _context.SaveChanges(); // 🔥 GUARDA EN POSTGRESQL
 
         return book;
     }
 
-    public Book? Update(Guid uuid, UpdateBookDto dto)
+    // UPDATE
+    public Book? Update(int id, UpdateBookDto dto)
     {
-        var book = GetById(uuid);
+        var book = _context.Books.FirstOrDefault(b => b.Id == id);
 
         if (book == null)
             return null;
@@ -48,17 +59,21 @@ public class BookService
         if (dto.Year.HasValue)
             book.Year = dto.Year.Value;
 
+        _context.SaveChanges();
+
         return book;
     }
 
-    public bool Delete(Guid uuid)
+    // DELETE
+    public bool Delete(int id)
     {
-        var book = GetById(uuid);
+        var book = _context.Books.FirstOrDefault(b => b.Id == id);
 
         if (book == null)
             return false;
 
-        _books.Remove(book);
+        _context.Books.Remove(book);
+        _context.SaveChanges();
 
         return true;
     }

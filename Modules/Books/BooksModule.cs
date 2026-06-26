@@ -6,7 +6,7 @@ public static class BooksModule
 {
     public static IServiceCollection AddBooksModule(this IServiceCollection services)
     {
-        services.AddSingleton<BookService>();
+        services.AddScoped<BookService>();
 
         return services;
     }

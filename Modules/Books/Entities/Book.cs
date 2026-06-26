@@ -2,7 +2,7 @@ namespace BibliotecaApi2.Modules.Books.Entities;
 
 public class Book
 {
-    public Guid Uuid { get; set; }
+    public int Id { get; set; }
 
     public string Title { get; set; } = string.Empty;
 

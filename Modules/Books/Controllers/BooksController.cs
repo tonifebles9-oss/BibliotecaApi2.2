@@ -21,10 +21,10 @@ public class BooksController : ControllerBase
         return Ok(_service.GetAll());
     }
 
-    [HttpGet("{uuid}")]
-    public IActionResult GetById(Guid uuid)
+    [HttpGet("{id}")]
+    public IActionResult GetById(int id)
     {
-        var book = _service.GetById(uuid);
+        var book = _service.GetById(id);
 
         if (book == null)
             return NotFound();
@@ -43,13 +43,13 @@ public class BooksController : ControllerBase
 
         var book = _service.Create(dto);
 
-        return Created($"/books/{book.Uuid}", book);
+        return Created($"/books/{book.Id}", book);
     }
 
-    [HttpPatch("{uuid}")]
-    public IActionResult Update(Guid uuid, [FromBody] UpdateBookDto dto)
+    [HttpPatch("{id}")]
+    public IActionResult Update(int id, [FromBody] UpdateBookDto dto)
     {
-        var book = _service.Update(uuid, dto);
+        var book = _service.Update(id, dto);
 
         if (book == null)
             return NotFound();
@@ -57,10 +57,10 @@ public class BooksController : ControllerBase
         return Ok(book);
     }
 
-    [HttpDelete("{uuid}")]
-    public IActionResult Delete(Guid uuid)
+    [HttpDelete("{id}")]
+    public IActionResult Delete(int id)
     {
-        var deleted = _service.Delete(uuid);
+        var deleted = _service.Delete(id);
 
         if (!deleted)
             return NotFound();
