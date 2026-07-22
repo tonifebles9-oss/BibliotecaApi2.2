@@ -1,6 +1,6 @@
+using BibliotecaApi2.Data;
 using BibliotecaApi2.Modules.Books.Dtos;
 using BibliotecaApi2.Modules.Books.Entities;
-using BibliotecaApi2.Data; // ajusta este namespace a tu AppDbContext
 using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaApi2.Modules.Books.Services;
@@ -17,13 +17,17 @@ public class BookService
     // GET ALL
     public List<Book> GetAll()
     {
-        return _context.Books.ToList();
+        return _context.Books
+            .Include(b => b.Author)
+            .ToList();
     }
 
     // GET BY ID
     public Book? GetById(int id)
     {
-        return _context.Books.FirstOrDefault(b => b.Id == id);
+        return _context.Books
+            .Include(b => b.Author)
+            .FirstOrDefault(b => b.Id == id);
     }
 
     // CREATE
@@ -32,12 +36,12 @@ public class BookService
         var book = new Book
         {
             Title = dto.Title,
-            Author = dto.Author,
-            Year = dto.Year
+            Year = dto.Year,
+            AuthorId = dto.AuthorId
         };
 
         _context.Books.Add(book);
-        _context.SaveChanges(); // 🔥 GUARDA EN POSTGRESQL
+        _context.SaveChanges();
 
         return book;
     }
@@ -53,11 +57,11 @@ public class BookService
         if (!string.IsNullOrWhiteSpace(dto.Title))
             book.Title = dto.Title;
 
-        if (!string.IsNullOrWhiteSpace(dto.Author))
-            book.Author = dto.Author;
-
         if (dto.Year.HasValue)
             book.Year = dto.Year.Value;
+
+        if (dto.AuthorId.HasValue)
+            book.AuthorId = dto.AuthorId.Value;
 
         _context.SaveChanges();
 

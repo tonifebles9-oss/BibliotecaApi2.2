@@ -1,5 +1,6 @@
-using BibliotecaApi2.Modules.Books.Entities;
 using Microsoft.EntityFrameworkCore;
+using BibliotecaApi2.Modules.Books.Entities;
+using BibliotecaApi2.Modules.Authors.Entities;
 
 namespace BibliotecaApi2.Data;
 
@@ -10,10 +11,18 @@ public class AppDbContext : DbContext
     {
     }
 
-    public DbSet<Book> Books { get; set; }
+    public DbSet<Book> Books => Set<Book>();
+
+    public DbSet<Author> Authors => Set<Author>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Book>().ToTable("Books");
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Book>()
+            .HasOne(b => b.Author)
+            .WithMany(a => a.Books)
+            .HasForeignKey(b => b.AuthorId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

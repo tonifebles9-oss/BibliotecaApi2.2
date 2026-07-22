@@ -1,6 +1,8 @@
+using BibliotecaApi2.Data;
 using BibliotecaApi2.Modules.Books.Dtos;
-using BibliotecaApi2.Modules.Books.Services;
+using BibliotecaApi2.Modules.Books.Entities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaApi2.Modules.Books.Controllers;
 
@@ -8,63 +10,188 @@ namespace BibliotecaApi2.Modules.Books.Controllers;
 [Route("books")]
 public class BooksController : ControllerBase
 {
-    private readonly BookService _service;
+    private readonly AppDbContext _context;
 
-    public BooksController(BookService service)
+    public BooksController(AppDbContext context)
     {
-        _service = service;
+        _context = context;
     }
 
+
+    // GET: /books
     [HttpGet]
-    public IActionResult GetAll()
+    public async Task<IActionResult> GetAll()
     {
-        return Ok(_service.GetAll());
+        var books = await _context.Books
+            .Include(b => b.Author)
+            .Select(b => new BookResponseDto
+            {
+                Id = b.Id,
+                Title = b.Title,
+                Year = b.Year,
+                AuthorId = b.AuthorId,
+                AuthorName = b.Author.Name
+            })
+            .ToListAsync();
+
+        return Ok(books);
     }
 
+
+    // GET: /books/{id}
     [HttpGet("{id}")]
-    public IActionResult GetById(int id)
+    public async Task<IActionResult> GetById(int id)
     {
-        var book = _service.GetById(id);
+        var book = await _context.Books
+            .Include(b => b.Author)
+            .Where(b => b.Id == id)
+            .Select(b => new BookResponseDto
+            {
+                Id = b.Id,
+                Title = b.Title,
+                Year = b.Year,
+                AuthorId = b.AuthorId,
+                AuthorName = b.Author.Name
+            })
+            .FirstOrDefaultAsync();
+
 
         if (book == null)
-            return NotFound();
+        {
+            return NotFound(new
+            {
+                message = "Libro no encontrado"
+            });
+        }
+
 
         return Ok(book);
     }
 
+
+    // POST: /books
     [HttpPost]
-    public IActionResult Create([FromBody] CreateBookDto dto)
+    public async Task<IActionResult> Create(CreateBookDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Title))
-            return BadRequest("El título es obligatorio.");
+        var authorExists = await _context.Authors
+            .AnyAsync(a => a.Id == dto.AuthorId);
 
-        if (string.IsNullOrWhiteSpace(dto.Author))
-            return BadRequest("El autor es obligatorio.");
 
-        var book = _service.Create(dto);
+        if (!authorExists)
+        {
+            return BadRequest(new
+            {
+                message = "El autor no existe"
+            });
+        }
 
-        return Created($"/books/{book.Id}", book);
+
+        var book = new Book
+        {
+            Title = dto.Title,
+            Year = dto.Year,
+            AuthorId = dto.AuthorId
+        };
+
+
+        _context.Books.Add(book);
+        await _context.SaveChangesAsync();
+
+
+        var response = await _context.Books
+            .Include(b => b.Author)
+            .Where(b => b.Id == book.Id)
+            .Select(b => new BookResponseDto
+            {
+                Id = b.Id,
+                Title = b.Title,
+                Year = b.Year,
+                AuthorId = b.AuthorId,
+                AuthorName = b.Author.Name
+            })
+            .FirstAsync();
+
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = book.Id },
+            response
+        );
     }
 
-    [HttpPatch("{id}")]
-    public IActionResult Update(int id, [FromBody] UpdateBookDto dto)
+
+
+    // PUT: /books/{id}
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(int id, CreateBookDto dto)
     {
-        var book = _service.Update(id, dto);
+        var book = await _context.Books
+            .FirstOrDefaultAsync(b => b.Id == id);
+
 
         if (book == null)
-            return NotFound();
+        {
+            return NotFound(new
+            {
+                message = "Libro no encontrado"
+            });
+        }
 
-        return Ok(book);
+
+        var authorExists = await _context.Authors
+            .AnyAsync(a => a.Id == dto.AuthorId);
+
+
+        if (!authorExists)
+        {
+            return BadRequest(new
+            {
+                message = "El autor no existe"
+            });
+        }
+
+
+        book.Title = dto.Title;
+        book.Year = dto.Year;
+        book.AuthorId = dto.AuthorId;
+
+
+        await _context.SaveChangesAsync();
+
+
+        return Ok(new
+        {
+            message = "Libro actualizado correctamente"
+        });
     }
 
+
+
+    // DELETE: /books/{id}
     [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        var deleted = _service.Delete(id);
+        var book = await _context.Books
+            .FirstOrDefaultAsync(b => b.Id == id);
 
-        if (!deleted)
-            return NotFound();
 
-        return Ok("Libro eliminado correctamente.");
+        if (book == null)
+        {
+            return NotFound(new
+            {
+                message = "Libro no encontrado"
+            });
+        }
+
+
+        _context.Books.Remove(book);
+
+        await _context.SaveChangesAsync();
+
+
+        return Ok(new
+        {
+            message = "Libro eliminado correctamente"
+        });
     }
 }

@@ -1,21 +1,23 @@
 using Microsoft.EntityFrameworkCore;
 using BibliotecaApi2.Data;
 using BibliotecaApi2.Modules.Books;
+using BibliotecaApi2.Modules.Authors.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // =====================
-// 🔧 CONTROLADOR
+// 🔧 CONTROLADORES
 // =====================
 builder.Services.AddControllers();
 
 // =====================
-// 📚 MÓDULO BOOKS
+// 📚 MÓDULOS
 // =====================
 builder.Services.AddBooksModule();
+builder.Services.AddAuthorsModule();
 
 // =====================
-// 🗄️ CONEXIÓN A POSTGRESQL (CORREGIDO)
+// 🗄️ CONEXIÓN A POSTGRESQL
 // =====================
 var connectionString = builder.Configuration.GetConnectionString("PostgresConnection");
 

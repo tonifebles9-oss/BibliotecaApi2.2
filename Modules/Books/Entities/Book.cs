@@ -1,3 +1,5 @@
+using BibliotecaApi2.Modules.Authors.Entities;
+
 namespace BibliotecaApi2.Modules.Books.Entities;
 
 public class Book
@@ -6,7 +8,11 @@ public class Book
 
     public string Title { get; set; } = string.Empty;
 
-    public string Author { get; set; } = string.Empty;
-
     public int Year { get; set; }
+
+    // Clave foránea
+    public int AuthorId { get; set; }
+
+    // Propiedad de navegación
+    public Author Author { get; set; } = null!;
 }
