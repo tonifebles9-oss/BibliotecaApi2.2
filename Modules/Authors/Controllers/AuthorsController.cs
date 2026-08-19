@@ -1,7 +1,6 @@
+using BibliotecaApi2.Modules.Authors.Dtos;
+using BibliotecaApi2.Modules.Authors.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using BibliotecaApi2.Data;
-using BibliotecaApi2.Modules.Authors.Entities;
 
 namespace BibliotecaApi2.Modules.Authors.Controllers;
 
@@ -9,75 +8,119 @@ namespace BibliotecaApi2.Modules.Authors.Controllers;
 [ApiController]
 public class AuthorsController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly AuthorService _authorService;
 
-    public AuthorsController(AppDbContext context)
+    public AuthorsController(AuthorService authorService)
     {
-        _context = context;
+        _authorService = authorService;
     }
 
-
+    // =====================================================
     // GET /api/authors
+    // =====================================================
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Author>>> GetAuthors()
+    public async Task<IActionResult> GetAuthors()
     {
-        return await _context.Authors.ToListAsync();
+        var authors = await _authorService.GetAllAsync();
+
+        var response = authors.Select(a => new AuthorResponseDto
+        {
+            Id = a.Id,
+            Name = a.Name,
+            Country = a.Country,
+
+            Books = a.Books
+                .Select(b => new BookAuthorDto
+                {
+                    Id = b.Id,
+                    Title = b.Title,
+                    Year = b.Year
+                })
+                .ToList()
+        }).ToList();
+
+        return Ok(response);
     }
 
-
+    // =====================================================
     // GET /api/authors/{id}
+    // =====================================================
     [HttpGet("{id}")]
-    public async Task<ActionResult<Author>> GetAuthor(int id)
+    public async Task<IActionResult> GetAuthor(int id)
     {
-        var author = await _context.Authors.FindAsync(id);
+        var author = await _authorService.GetByIdAsync(id);
 
-        if (author == null)
-            return NotFound();
+        var response = new AuthorResponseDto
+        {
+            Id = author.Id,
+            Name = author.Name,
+            Country = author.Country,
 
-        return author;
+            Books = author.Books
+                .Select(b => new BookAuthorDto
+                {
+                    Id = b.Id,
+                    Title = b.Title,
+                    Year = b.Year
+                })
+                .ToList()
+        };
+
+        return Ok(response);
     }
 
-
+    // =====================================================
     // POST /api/authors
+    // =====================================================
     [HttpPost]
-    public async Task<ActionResult<Author>> CreateAuthor(Author author)
+    public async Task<IActionResult> CreateAuthor(
+        CreateAuthorDto dto)
     {
-        _context.Authors.Add(author);
-        await _context.SaveChangesAsync();
+        var author = await _authorService.CreateAsync(dto);
 
-        return CreatedAtAction(nameof(GetAuthor),
-            new { id = author.Id }, author);
+        return CreatedAtAction(
+            nameof(GetAuthor),
+            new { id = author.Id },
+            new
+            {
+                id = author.Id,
+                name = author.Name,
+                country = author.Country
+            }
+        );
     }
 
-
+    // =====================================================
     // PUT /api/authors/{id}
+    // =====================================================
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateAuthor(int id, Author author)
+    public async Task<IActionResult> UpdateAuthor(
+        int id,
+        UpdateAuthorDto dto)
     {
-        if (id != author.Id)
-            return BadRequest();
+        var author = await _authorService.UpdateAsync(
+            id,
+            dto);
 
-        _context.Entry(author).State = EntityState.Modified;
-
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        return Ok(new
+        {
+            id = author.Id,
+            name = author.Name,
+            country = author.Country
+        });
     }
 
-
+    // =====================================================
     // DELETE /api/authors/{id}
+    // =====================================================
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteAuthor(int id)
     {
-        var author = await _context.Authors.FindAsync(id);
+        await _authorService.DeleteAsync(id);
 
-        if (author == null)
-            return NotFound();
-
-        _context.Authors.Remove(author);
-
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        return Ok(new
+        {
+            message = "Autor eliminado correctamente."
+        });
     }
 }

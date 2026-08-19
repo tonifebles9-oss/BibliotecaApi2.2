@@ -135,6 +135,6 @@ appsettings.json
 
 ## 👨‍💻 Autor
 
-**Tony Febles**
+**alexander Febles**
 
 Proyecto académico de Ingeniería de Software.
